@@ -3,6 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Python 3.14](https://img.shields.io/badge/Python-3.14-blue)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.13-orange)
+[![smoke](https://github.com/XYC123xiang/KG/actions/workflows/smoke.yml/badge.svg)](https://github.com/XYC123xiang/KG/actions/workflows/smoke.yml)
 
 Reconstructing the **Relational GCN knowledge encoder** in a PrimeKG-guided multimodal
 dementia diagnosis pipeline with a **GraphRAG-style multi-agent** (community detection →
@@ -60,6 +61,7 @@ that compensates for the scale drift.
 
 ```
 .
+├── .github/workflows/smoke.yml # CI: compile + config/CSV validation
 ├── src/
 │   ├── text_encode.py            # PubMedBERT entity text encoding (cached)
 │   ├── run_planb.py              # baseline / planb / ablation training + eval
@@ -84,37 +86,68 @@ Real public data from Zenodo record **24052401** (33.37 GiB, 8 NIfTI archives) p
 - 3 modalities: MRI (64-d radiomics), EHR (14-d), cognitive scales (39-d)
 - PrimeKG dementia subgraph per cohort (vocabulary 2497–6547, edges 13k–43k)
 
-Raw imaging/clinical data is **not** committed (size + access). The pipeline reads from a
-local `KG4/` directory.
+Raw imaging/clinical data and the PrimeKG subgraphs are **not committed** (size + access).
+The pipeline expects a prior `KG4/` layout (from the earlier R-GCN assignment) plus a
+`mri_cache/`:
 
-## Setup
+```
+KG4/data/KG_graph/DemRKGL/{ADNI,AIBL,NACC,PPMI}/
+    ├── {DS}-DementiaHKG-Embeddings.npy   # R-GCN 128-d embeddings (baseline)
+    ├── G.csv                             # head,relation,tail edges
+    ├── Entities.json                     # patient -> input node sequence
+    └── Entity2ID.json                    # entity name -> id
+mri_cache/                                 # 64-d radiomics per visit
+```
+
+Download the clinical/imaging archive from Zenodo **24052401**, place it as above, and
+adjust `KG_ROOT`, `MRI_CACHE`, `CACHE` in the scripts for your own paths.
+
+## Installation
 
 ```bash
-python src/download_plm.py      # PubMedBERT via hf-mirror
-python src/download_qwen15.py   # Qwen2.5-1.5B via hf-mirror
+# 1) create an environment (Python 3.14)
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # Linux / macOS
+
+# 2) install torch with the CUDA build matching your GPU, then the rest
+pip install torch==2.13.0 --index-url https://download.pytorch.org/whl/cu126   # CUDA 12.6
 pip install -r requirements.txt
 ```
+
+Pinned versions match the locally tested environment (RTX 4060 Laptop, CUDA 12.6).
+`matplotlib` / `scipy` are only needed by local plotting/stats scripts that are not committed.
+
+## Models (download once)
+
+```bash
+python src/download_plm.py      # PubMedBERT (BiomedNLP-...-abstract-fulltext)
+python src/download_qwen15.py   # Qwen2.5-1.5B-Instruct
+```
+
+Both use `HF_ENDPOINT=https://hf-mirror.com` so they work when huggingface.co is unreachable.
 
 ## Reproduce
 
 ```bash
-# entity text encoding (PubMedBERT)
+# 1) entity text encoding (PubMedBERT)
 python src/text_encode.py
 
-# within-cohort main experiment
+# 2) within-cohort main experiment
+#    --config: baseline | planb | notext | nogate | nocausal
 python src/run_planb.py --config planb --cohorts ADNI,AIBL,NACC,PPMI --seeds 42,43,44,45,46
 python src/stats_compare.py --A planb --B baseline
 
-# GraphRAG multi-agent construction
+# 3) GraphRAG multi-agent construction (communities + diagnostic chains + encoding)
 python src/graphrag_build.py
 
-# cross-cohort leave-one-cohort-out
+# 4) cross-cohort leave-one-cohort-out (main result)
 python src/run_graphrag.py --config graphrag --seeds 42,43,44,45,46
 python src/stats_loo.py
 ```
 
-Data paths are hard-coded to a Windows local layout (`D:\作业\KG4`, `D:\作业\KG大作业`);
-adjust `KG_ROOT`, `MRI_CACHE`, `CACHE` in the scripts for your environment.
+Data paths are hard-coded to a Windows layout (`D:\作业\KG4`, `D:\作业\KG大作业`);
+set `KG_ROOT` / `MRI_CACHE` / `CACHE` accordingly.
 
 ## Environment
 
