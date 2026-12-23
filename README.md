@@ -3,7 +3,6 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Python 3.14](https://img.shields.io/badge/Python-3.14-blue)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.13-orange)
-[![smoke](https://github.com/XYC123xiang/KG/actions/workflows/smoke.yml/badge.svg)](https://github.com/XYC123xiang/KG/actions/workflows/smoke.yml)
 
 Reconstructing the **Relational GCN knowledge encoder** in a PrimeKG-guided multimodal
 dementia diagnosis pipeline with a **GraphRAG-style multi-agent** (community detection →
@@ -61,7 +60,6 @@ that compensates for the scale drift.
 
 ```
 .
-├── .github/workflows/smoke.yml # CI: compile + config/CSV validation
 ├── src/
 │   ├── text_encode.py            # PubMedBERT entity text encoding (cached)
 │   ├── run_planb.py              # baseline / planb / ablation training + eval
