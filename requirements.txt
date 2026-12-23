@@ -1,0 +1,11 @@
+torch==2.13.0
+transformers==5.14.1
+numpy
+pandas
+scikit-learn
+scipy
+networkx
+matplotlib
+huggingface_hub
+accelerate
+bitsandbytes

@@ -1,0 +1,37 @@
+# GraphRAG multi-agent experiment configuration
+# configs selectable via --config in run_planb.py / run_graphrag.py
+
+# Knowledge-encoding switch (run_planb.py CONFIGS)
+planb:
+  use_text: true      # PubMedBERT 768-d text encoding (vs R-GCN 128-d)
+  use_gate: true      # per-sample flexible alignment gate
+  use_causal: true    # graph-edge structural reconstruction loss
+  hybrid: false
+
+baseline:
+  use_text: false
+  use_gate: false
+  use_causal: false
+  hybrid: false
+
+# Training hyper-parameters
+train:
+  num_epochs: 60
+  batch_size: 64
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  patience: 15
+  causal_lambda: 0.1
+  kg_lambda: 0.3
+
+# GraphRAG multi-agent
+graphrag:
+  community_alg: greedy_modularity
+  llm: Qwen/Qwen2.5-1.5B-Instruct
+  encoder: microsoft/BiomedNLP-PubMedBERT-base-uncased-abstract-fulltext
+  max_seq_len: 16
+
+# Cross-cohort validation
+leave_one_cohort_out:
+  cohorts: [ADNI, AIBL, NACC]   # NC/MCI/AD three-class cohorts
+  seeds: [42, 43, 44, 45, 46]
